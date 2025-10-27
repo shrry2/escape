@@ -34,8 +34,8 @@ public class rankscenemanager : MonoBehaviour {
 		if (getrank) {
 			for (int i = 0; i < topRankersList.Count; i++) {
 				rankpref = GameObject.Find ("Rank (" + (i+1) + ")");
-				rankpref.transform.FindChild ("RankName").GetComponent<Text> ().text = topRankersList [i].name;
-				rankpref.transform.FindChild ("RankScore").GetComponent<Text> ().text = topRankersList [i].highscore.ToString ();
+				rankpref.transform.Find ("RankName").GetComponent<Text> ().text = topRankersList [i].name;
+				rankpref.transform.Find ("RankScore").GetComponent<Text> ().text = topRankersList [i].highscore.ToString ();
 			}
 			getrank = false;
 		}

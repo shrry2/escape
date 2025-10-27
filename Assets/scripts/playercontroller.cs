@@ -1,73 +1,99 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityStandardAssets.CrossPlatformInput;
 
-
+/// <summary>
+/// Player controller using legacy Input Manager
+/// 旧 Input Manager を使用したプレイヤーコントローラー（改善版）
+/// </summary>
 public class playercontroller : MonoBehaviour
 {
-	Vector3 pos;
-	float speed;
-	GameObject refobj;
-	float movex;
-	float movez;
+    [Header("Movement Settings")]
+    [SerializeField] private float speed = 6.0f;
+    [SerializeField] private float rotationSpeed = 270f;
 
-	// Use this for initialization
-	void Start ()
-	{
-		refobj = GameObject.Find ("gamemanager");
-		speed = 6.0f;
-	}
-	
-	// Update is called once per frame
-	void Update ()
-	{
-		this.transform.Rotate (0, Time.deltaTime * 270, 0, Space.World);
+    [Header("References")]
+    private GameObject gameManager;
 
+    private void Start()
+    {
+        // ゲームマネージャーの参照を取得
+        gameManager = GameObject.Find("gamemanager");
 
-//		pos = this.transform.position;
-//		movex = CrossPlatformInputManager.GetAxisRaw ("Horizontal");
-//		movez = CrossPlatformInputManager.GetAxisRaw ("Vertical");
-//
-//		if (movez > movex) {
-//			if (movez > -movex) {
-//				pos.z += speed * Time.deltaTime;
-//			} else {
-//				pos.x -= speed * Time.deltaTime;
-//			}
-//		} else if (movez < movex) {
-//			if (movez > -movex) {
-//				pos.x += speed * Time.deltaTime;
-//			} else {
-//				pos.z -= speed * Time.deltaTime;
-//			}
-//		}
-//
-//		pos.z += speed * Time.deltaTime * CrossPlatformInputManager.GetAxisRaw ("Vertical");
-////		this.transform.position = pos;
+        if (gameManager == null)
+        {
+            Debug.LogWarning("GameManager not found! Score calculation may not work.");
+        }
+    }
 
-		if (Input.GetKey ("up")) {
-			this.transform.position += new Vector3 (0, 0, speed * Time.deltaTime);
-		}
-		if (Input.GetKey ("down")) {
-			this.transform.position -= new Vector3 (0, 0, speed * Time.deltaTime);
-		}
-		if (Input.GetKey ("right")) {
-			this.transform.position += new Vector3 (speed * Time.deltaTime,0,0);
-		}
-		if (Input.GetKey ("left")) {
-			this.transform.position -= new Vector3 (speed * Time.deltaTime,0,0);
+    private void Update()
+    {
+        // プレイヤーを回転させる
+        transform.Rotate(0, rotationSpeed * Time.deltaTime, 0, Space.World);
 
-		}
-		if (this.transform.position.y < -5) {
+        // 移動処理（旧 Input Manager）
+        HandleMovementLegacy();
 
-			PlayerPrefs.SetFloat ("score", refobj.GetComponent<scorecalculator> ().score);
-			SceneManager.LoadScene ("GameOverScene");
-		}
+        // 落下判定
+        CheckFallCondition();
+    }
 
-	}
+    /// <summary>
+    /// 旧 Input Manager を使用した移動処理
+    /// </summary>
+    private void HandleMovementLegacy()
+    {
+        // 矢印キーまたは WASD での移動
+        float horizontal = Input.GetAxisRaw("Horizontal"); // A/D または 左/右矢印
+        float vertical = Input.GetAxisRaw("Vertical");     // W/S または 上/下矢印
 
+        if (horizontal != 0 || vertical != 0)
+        {
+            // X軸（左右）の移動
+            float moveX = horizontal * speed * Time.deltaTime;
 
+            // Z軸（前後）の移動
+            float moveZ = vertical * speed * Time.deltaTime;
 
+            // 移動を適用
+            Vector3 movement = new Vector3(moveX, 0, moveZ);
+            transform.position += movement;
+        }
+    }
+
+    /// <summary>
+    /// プレイヤーが落下したかをチェック
+    /// </summary>
+    private void CheckFallCondition()
+    {
+        if (transform.position.y < -5)
+        {
+            // スコアを保存
+            if (gameManager != null)
+            {
+                var scoreCalc = gameManager.GetComponent<scorecalculator>();
+                if (scoreCalc != null)
+                {
+                    PlayerPrefs.SetFloat("score", scoreCalc.score);
+                    PlayerPrefs.Save(); // 確実に保存
+                }
+                else
+                {
+                    Debug.LogError("scorecalculator component not found on gamemanager!");
+                }
+            }
+
+            // ゲームオーバーシーンへ遷移
+            SceneManager.LoadScene("GameOverScene");
+        }
+    }
+
+    /// <summary>
+    /// デバッグ用：速度を変更
+    /// </summary>
+    public void SetSpeed(float newSpeed)
+    {
+        speed = Mathf.Max(0, newSpeed);
+    }
 }
